@@ -19,7 +19,6 @@
 | P10 | ¿Correo del remitente y soporte? | F5-02 | Requiere dominio (P3b); alwaysdata incluye SMTP |
 | P11 | Datos bancarios para transferencias (banco, titular, cuenta) | F6-06 | Se cargan en `/admin` → Datos de cobro; nunca en el código |
 | P12 | ¿Pasarela de pago futura y país de facturación? | F6-08 | Stripe / PayPhone / PagoPlux / Mercado Pago, cuando el proyecto crezca |
-| P15b | La BD de la versión Node (decidida en P15) ¿**sigue en Supabase** o se **muda al PostgreSQL de alwaysdata**? | F0-13, F0-14 | Recomendado: **mudarla a alwaysdata** (un solo proveedor, menor latencia; el plan gratuito de Supabase pausa proyectos inactivos). Si sigue en Supabase: conectar por el *pooler* en modo sesión (puerto 5432, IPv4) con `sslmode=require` |
 | P16 | ¿Qué son los módulos `Campaigns` y `Domains` (carpetas vacías en `src/`)? | — | `Domains` = dominios personalizados (F9-07). `Campaigns`: sin definir → borrar la carpeta o describir su propósito |
 
 ## Decididas
@@ -33,4 +32,5 @@
 | P0 | **Volver a Laravel** (este repo) como versión principal; la versión Node deja de ser la principal ([ADR-0001](adr/0001-monolito-laravel-inertia.md)) | 2026-12-26 |
 | P13 | **Hosting: alwaysdata**. Render se retira tras el primer despliegue exitoso ([ADR-0011](adr/0011-hosting-alwaysdata.md), F0-14) | 2026-12-26 |
 | P14 | **Versión Node archivada** (solo lectura); se **porta el layout nuevo del editor** (F3-03a de la versión Node) en F3-03 | 2026-12-26 |
+| P15b | **BD en el PostgreSQL de alwaysdata** (`itsluisforyour_qrcanvas`, misma cuenta que FestiFondo, plan gratuito de 200 MB). Esquema creado por las migraciones de Laravel y **copia** de `users`/`pages` desde Supabase; no se adopta el esquema de Prisma | 2026-12-27 |
 | P15 | **Se conserva la BD de la versión Node** (Supabase); Laravel la adopta en F0-13. La de Render se respalda y archiva ([ADR-0012](adr/0012-bd-produccion-de-la-version-node.md)) | 2026-12-26 |
