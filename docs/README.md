@@ -41,7 +41,7 @@ Documentos previos en la raíz del repo (se mantienen):
 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) | Regla original de arquitectura. Vigente; [03](03-arquitectura.md)/[04](04-backend-guia.md) la amplían. |
 | [`TEMPLATES.md`](../TEMPLATES.md) | Describe el sistema de plantillas **actual** (en código). El objetivo está en [08](08-plantillas.md). |
 | [`DEPLOY.md`](../DEPLOY.md) | Despliegue en Render con Docker (existente). Resumen y alternativa alwaysdata en [12](12-despliegue.md). |
-| `README.md` | Es el README por defecto de Laravel → se reescribe en la tarea F0-06. |
+| [`README.md`](../README.md) | README del proyecto: qué es, instalación y comandos (F0-06). |
 
 ## Cómo mantener esta documentación
 

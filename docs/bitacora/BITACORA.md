@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-27 — F0-05 y F0-06: entorno local y README
+- **Autor**: Claude Code (Opus 5.5)
+- **Tarea**: F0-05, F0-06 · directo en `main` (a pedido del dueño, ya no se usan ramas por tarea)
+- **Qué se hizo**: `.env.example` con PostgreSQL (`qrcanvas`, postgres/postgres), `APP_NAME=QRCanvas`, `APP_LOCALE=es`,
+  `APP_FAKER_LOCALE=es_ES`, `SESSION_SECURE_COOKIE`; se quitaron Redis/Memcached/AWS que no se usan. `docker-compose.yml`
+  opcional con `postgres:16` que crea `qrcanvas` y `qrcanvas_test` (`docker/postgres-init/`). README real del proyecto (D1, D2).
+- **Migraciones / dependencias nuevas**: ninguna
+- **Pruebas**: no se corrieron (pedido del dueño). Tu `.env` local no se tocó: si usa SQLite, cámbialo a `pgsql`.
+- **Siguiente paso**: F0-07 (Pint + Larastan) o el adelanto del layout del editor.
+
 ## 2026-12-27 — F0-01 a F0-04: seguridad urgente y bugs
 - **Autor**: Claude Code (Opus 5.5)
 - **Tarea**: F0-01, F0-02, F0-03 (parcial), F0-04
