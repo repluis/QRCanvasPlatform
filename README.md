@@ -1,58 +1,67 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# QRCanvas
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plataforma web para crear páginas para compartir por QR: invitaciones de cumpleaños, propuestas de matrimonio o
+noviazgo, graduaciones o menús de restaurante. El usuario elige una **plantilla**, la personaliza en un **editor visual**
+(texto, imágenes, formas, carrusel, botones de navegación…), la **publica** y obtiene un **código QR**. Quien escanea
+el QR ve la página en su celular, sin instalar nada.
 
-## About Laravel
+**Stack**: Laravel 13 (PHP 8.3+) con arquitectura limpia por módulos en `src/` · Inertia 3 + Vue 3 + Vite 8 + Tailwind 4
+(`resources/js/`) · PostgreSQL 16 · `spatie/laravel-permission`, `spatie/laravel-medialibrary`, `endroid/qr-code`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> Si eres una IA o vas a trabajar en el código, lee primero **[AGENTS.md](AGENTS.md)**.
+> Toda la documentación está en **[docs/](docs/README.md)**: el estado actual está en [docs/01](docs/01-estado-actual.md)
+> y las tareas en el [roadmap](docs/02-roadmap.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requisitos
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+ con las extensiones `pdo_pgsql`, `gd`, `mbstring`, `intl`, `zip`, `bcmath` y `exif`
+- Composer 2
+- Node.js 22 y npm 10
+- PostgreSQL 16, nativo o con Docker (`docker-compose.yml` incluido)
 
-## Learning Laravel
+En Windows, lo más simple es Laravel Herd o Laragon para PHP, más Docker Desktop para PostgreSQL. Detalle en
+[docs/18](docs/18-herramientas-stack.md).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalación local
 
 ```bash
-composer require laravel/boost --dev
+git clone https://github.com/repluis/QRCanvasPlatform.git && cd QRCanvasPlatform
 
-php artisan boost:install
+# 1. Base de datos: crea `qrcanvas` y `qrcanvas_test` (usuario y contraseña: postgres/postgres)
+docker compose up -d                 # o crea las dos BD en tu PostgreSQL nativo
+
+# 2. Copia .env.example a .env, instala dependencias, genera la APP_KEY, migra y compila el front
+composer setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Si tu PostgreSQL usa otras credenciales, ajusta `DB_*` en `.env` antes de `composer setup`, o edítalas después y corre
+`php artisan migrate`.
 
-## Contributing
+## Comandos
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Comando | Qué hace |
+|---------|----------|
+| `composer dev` | Servidor (`:8000`), cola, logs (pail) y Vite, todo junto |
+| `composer test` | Tests de PHPUnit |
+| `./vendor/bin/pint` | Formatea el código PHP |
+| `npm run build` | Compila el front para producción |
+| `php artisan migrate` | Aplica migraciones nuevas |
 
-## Code of Conduct
+## Estructura
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```
+src/<Modulo>/{Domain,Application,Infrastructure}   backend por módulos (Pages, Auth, QR, …)
+resources/js/Pages/<Feature>/                      frontend por features (Inertia + Vue)
+database/migrations/                               todas las migraciones
+docs/                                              documentación, ADRs y bitácora
+```
 
-## Security Vulnerabilities
+## Rutas públicas que no se pueden romper
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Los QR ya impresos apuntan a `GET /page?uuid=<uuid>` (también existen `&card=N` y `&autoprint=1`). Esa ruta debe funcionar
+siempre.
 
-## License
+## Despliegue
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+El hosting decidido es **alwaysdata**. Hoy todavía existe el despliegue en Render con Docker, que se retirará.
+Ver [docs/12-despliegue.md](docs/12-despliegue.md).
