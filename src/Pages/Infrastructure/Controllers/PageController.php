@@ -5,6 +5,7 @@ namespace Src\Pages\Infrastructure\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Src\Pages\Application\Actions\GetOwnedPageAction;
 use Src\Pages\Application\Actions\GetPageAction;
 use Src\Pages\Application\Actions\GetUserPagesAction;
 use Src\Pages\Application\Actions\SavePageAction;
@@ -17,6 +18,7 @@ class PageController extends BaseController
     public function __construct(
         private readonly SavePageAction $savePageAction,
         private readonly GetPageAction $getPageAction,
+        private readonly GetOwnedPageAction $getOwnedPageAction,
         private readonly GetUserPagesAction $getUserPagesAction,
         private readonly TogglePageStatusAction $togglePageStatusAction,
     ) {}
@@ -56,16 +58,10 @@ class PageController extends BaseController
 
         $page = null;
         if ($uuid = $request->query('uuid')) {
-            $found = $this->getPageAction->byUuid($uuid);
-            if ($found) {
-                $page = $this->buildPageResponse($found);
-                Log::info('[PageController] page loaded', [
-                    'uuid' => $uuid,
-                    'canvases_count' => count($page['canvases'] ?? []),
-                ]);
-            } else {
-                Log::warning('[PageController] page not found', ['uuid' => $uuid]);
-            }
+            // Someone else's page (or a missing one) → PageNotFoundException → 404.
+            $page = $this->buildPageResponse(
+                $this->getOwnedPageAction->execute((string) $uuid, (int) auth()->id())
+            );
         }
 
         return Inertia::render('Pages/Views/Editor', [
@@ -87,7 +83,7 @@ class PageController extends BaseController
         $title = $request->input('title');
         $slug = $request->input('slug');
         $canvases = $request->input('canvases', []);
-        $hasId = !empty($request->input('id'));
+        $hasId = ! empty($request->input('id'));
 
         Log::info('[PageController] save page solicitado', [
             'user_id' => $userId,
@@ -100,42 +96,26 @@ class PageController extends BaseController
         $dto = new SavePageDTO(
             title: $title ?? 'Sin titulo',
             elements: $request->input('elements', []),
+            slug: $slug ?? ('page-'.uniqid()),
+            userId: (int) $userId,
             canvases: $canvases,
-            slug: $slug ?? ('page-' . uniqid()),
             background: $request->input('background', '#ffffff'),
-            id: $request->integer('id', null) ?: null,
-            userId: auth()->id(),
+            id: $request->integer('id') ?: null,
         );
 
-        try {
-            $page = $this->savePageAction->execute($dto);
+        // PageNotFoundException (missing or someone else's page) is mapped to 404 in bootstrap/app.php.
+        $page = $this->savePageAction->execute($dto);
 
-            Log::info('[PageController] page guardada exitosamente', [
-                'id' => $page->getId(),
-                'uuid' => $page->getUuid(),
-            ]);
-
-            return response()->json([
-                'message' => 'Page saved successfully',
-                'page' => $this->buildPageResponse($page),
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('[PageController] error guardando page', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return response()->json([
-                'error' => 'Error al guardar la pagina',
-                'message' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Page saved successfully',
+            'page' => $this->buildPageResponse($page),
+        ]);
     }
 
     public function show(Request $request)
     {
         $uuid = $request->query('uuid');
-        if (!$uuid) {
+        if (! $uuid) {
             Log::warning('[PageController] show page sin uuid');
             abort(404);
         }
@@ -144,12 +124,12 @@ class PageController extends BaseController
 
         $page = $this->getPageAction->byUuid($uuid);
 
-        if (!$page) {
+        if (! $page) {
             Log::warning('[PageController] page no encontrada', ['uuid' => $uuid]);
             abort(404);
         }
 
-        if (!$page->getStatus()) {
+        if (! $page->getStatus()) {
             Log::info('[PageController] page deshabilitada, mostrando 404', ['uuid' => $uuid]);
             abort(404);
         }
@@ -164,27 +144,19 @@ class PageController extends BaseController
         $userId = auth()->id();
         $pageId = $request->integer('id');
 
-        if (!$pageId) {
+        if (! $pageId) {
             return response()->json(['error' => 'Missing page id'], 422);
         }
 
-        try {
-            $page = $this->togglePageStatusAction->execute($pageId, $userId);
+        $page = $this->togglePageStatusAction->execute($pageId, (int) $userId);
 
-            return response()->json([
-                'message' => 'Status updated',
-                'page' => [
-                    'id' => $page->getId(),
-                    'uuid' => $page->getUuid(),
-                    'status' => $page->getStatus(),
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('[PageController] toggleStatus error', [
-                'message' => $e->getMessage(),
-            ]);
-
-            return response()->json(['error' => $e->getMessage()], 404);
-        }
+        return response()->json([
+            'message' => 'Status updated',
+            'page' => [
+                'id' => $page->getId(),
+                'uuid' => $page->getUuid(),
+                'status' => $page->getStatus(),
+            ],
+        ]);
     }
 }

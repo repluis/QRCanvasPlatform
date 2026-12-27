@@ -1,10 +1,12 @@
 <?php
 
-use Src\Shared\Infrastructure\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Src\Pages\Domain\Exceptions\PageNotFoundException;
+use Src\Shared\Infrastructure\Middleware\HandleInertiaRequests;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,11 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
 
-        $middleware->validateCsrfTokens(except: [
-            'register',
-            'login',
-            'qr/generate',
-        ]);
+        // CSRF is enforced on every web route: Inertia and axios send X-XSRF-TOKEN automatically.
 
         // Render terminates TLS at its edge proxy and forwards plain HTTP
         // to this container. Without trusting that proxy, Laravel can't
@@ -36,6 +34,12 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+
+        // Missing page or someone else's page → 404 (never reveal it exists).
+        $exceptions->map(
+            PageNotFoundException::class,
+            fn (PageNotFoundException $e) => new NotFoundHttpException($e->getMessage(), $e),
         );
     })->create();

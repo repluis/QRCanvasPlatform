@@ -2,6 +2,7 @@
 
 namespace Src\Pages\Domain\Entities;
 
+use Src\Pages\Domain\Exceptions\PageNotFoundException;
 use Src\Shared\Domain\Entity;
 
 class Page extends Entity
@@ -22,6 +23,16 @@ class Page extends Entity
         parent::__construct($id);
     }
 
+    /**
+     * A page owned by someone else is reported as "not found" (404), never 403.
+     */
+    public function assertOwnedBy(int $userId): void
+    {
+        if ($this->userId !== $userId) {
+            throw new PageNotFoundException;
+        }
+    }
+
     public function getTitle(): string
     {
         return $this->title;
@@ -39,7 +50,7 @@ class Page extends Entity
 
     public function hasCanvases(): bool
     {
-        return !empty($this->canvases);
+        return ! empty($this->canvases);
     }
 
     public function getBackground(): string
@@ -49,7 +60,7 @@ class Page extends Entity
 
     public function getSlug(): string
     {
-        return $this->slug ?? 'page-' . $this->getId();
+        return $this->slug ?? 'page-'.$this->getId();
     }
 
     public function getUuid(): ?string
