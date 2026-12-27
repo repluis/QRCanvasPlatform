@@ -38,7 +38,7 @@ Leyenda: ✅ existe · 🆕 planeado (fase). 🔒 = requiere sesión. 👑 = req
 | GET | `/` | ✅🔒🖥 | `Home` — dashboard (plantillas + mis páginas). F1-08: pasa a `DashboardController` |
 | GET | `/login` | ✅🖥 | `Auth/Views/Login` (solo `guest`) |
 | GET | `/register` | ✅🖥 | `Auth/Views/Register` (solo `guest`) |
-| GET | `/canvas?uuid=` | ✅🔒🖥 | `Pages/Views/Editor` — editor actual. **Hoy no verifica dueño (S1, F0-01).** Objetivo F3-02: `/editor/{uuid}` (y `/canvas` redirige) |
+| GET | `/canvas?uuid=` | ✅🔒🖥 | `Pages/Views/Editor` — editor actual. Página ajena o inexistente → 404 (F0-01). Objetivo F3-02: `/editor/{uuid}` (y `/canvas` redirige) |
 | GET | `/page?uuid=` (`&card=N`, `&autoprint=1`) | ✅🖥 | `Pages/Views/Show` — página pública. **Permanente** (QR impresos) |
 | GET | `/p/{slug}` | 🆕 F4-07 🖥 | Página pública por slug; meta OG renderizadas en Blade (F4-10) |
 | GET | `/q/{code}` | 🆕 F4-06 | `302` a la página + registra escaneo en cola |
@@ -50,15 +50,15 @@ Leyenda: ✅ existe · 🆕 planeado (fase). 🔒 = requiere sesión. 👑 = req
 ### 2.2 Auth (actuales)
 | Método | Ruta | | Descripción |
 |--------|------|--|-------------|
-| POST | `/login` | ✅ | `{email,password}` → redirect `intended('/')`; error de validación en `email`. **Exento de CSRF hoy (S6, F0-04)** |
-| POST | `/register` | ✅ | `{name,email,password}` → **JSON** `{message, user}` + login. Exento de CSRF hoy (S6). F1: redirect como login |
+| POST | `/login` | ✅ | `{email,password}` → redirect `intended('/')`; error de validación en `email`. Con CSRF |
+| POST | `/register` | ✅ | `{name,email,password}` → login + redirect `/`. Con CSRF |
 | POST | `/logout` | ✅🔒 | Invalida sesión, regenera token → redirect `/login` |
 | POST | `/forgot-password`, `/reset-password`, `/email/verification-notification` | 🆕 F5-02 | Siempre responde igual exista o no el email |
 
 ### 2.3 Páginas
 | Método | Ruta | | Descripción |
 |--------|------|--|-------------|
-| POST | `/pages` | ✅🔒 | Crea **o** actualiza (si viene `id`): `{id?, title, slug, canvases, elements?, background?}` → `{message, page}`. **No verifica dueño (S2, F0-01); resetea `status` (D3).** Alias hasta que el front use `/api/pages` |
+| POST | `/pages` | ✅🔒 | Crea **o** actualiza (si viene `id`): `{id?, title, slug, canvases, elements?, background?}` → `{message, page}`. Ajena → 404; conserva dueño, uuid y `status` (F0-01). Alias hasta que el front use `/api/pages` |
 | POST | `/pages/toggle-status` | ✅🔒 | `{id}` → `{message, page:{id,uuid,status}}` (verifica dueño) |
 | GET | `/api/pages` | 🆕 F1-04 🔒 | Mis páginas (resumen, paginado) |
 | GET | `/api/pages/{uuid}` | 🆕 F1-04 🔒 | Página propia completa (documento migrado) |
@@ -82,7 +82,7 @@ Leyenda: ✅ existe · 🆕 planeado (fase). 🔒 = requiere sesión. 👑 = req
 ### 2.5 QR
 | Método | Ruta | | |
 |--------|------|--|--|
-| POST | `/qr/generate` | ✅ | Genera PNG con `endroid` y devuelve `{image_url, text}`. **Público, sin CSRF, acepta `logo_path` (S3/S4) → F0-02** lo protege y deja de acumular archivos |
+| POST | `/qr/generate` | ✅🔒 | `GenerateQrRequest` (`text` ≤ 2000, `size` 100–1000, colores hex, nivel, margen) → responde `image/png` directo, sin guardar archivos. `throttle:30,1`, con CSRF, sin logo (F0-02) |
 | GET/POST | `/api/pages/{uuid}/qr-codes` | 🆕 F4-06 🔒 | Listar/crear QR dinámicos |
 | PATCH/DELETE | `/api/qr-codes/{code}` | 🆕 F4-06 🔒 | Editar etiqueta/estilo/destino |
 

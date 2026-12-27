@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-27 — F0-01 a F0-04: seguridad urgente y bugs
+- **Autor**: Claude Code (Opus 5.5)
+- **Tarea**: F0-01, F0-02, F0-03 (parcial), F0-04
+- **Rama / commits**: `feat/f0-security-fixes` · `4db451c`, `a4ed9b2`, `8f98b24`, `fceabda`
+- **Qué se hizo**:
+  - F0-01: `Page::assertOwnedBy()`, `PageNotFoundException` (→ 404 en `bootstrap/app.php`), `GetOwnedPageAction` en el editor;
+    `SavePageAction` y `TogglePageStatusAction` verifican dueño; al actualizar se conservan dueño, uuid y `status` (D3).
+  - F0-02: `/qr/generate` exige sesión, CSRF, `GenerateQrRequest` y `throttle:30,1`; sin `logo_path` ni subida de logo;
+    `QRService` ya no escribe PNG en disco (devuelve el binario o un data URI; también `/qr/love`).
+  - F0-03: el entrypoint ya no imprime `DATABASE_URL`.
+  - F0-04: `loadPage()` → `/canvas` (D4), `use` de `RegisterUserAction` (D5), sin excepciones de CSRF (S6).
+- **Decisiones**: el registro ahora **redirige a `/`** en vez de devolver JSON (el formulario usa `useForm` de Inertia y con JSON
+  fallaba). Las llamadas de `Home.vue` pasan a `canvas.service.js` con axios: usaban un `<meta name="csrf-token">` que no existe
+  en `app.blade.php` (daban 419). `/qr/generate` responde `image/png` (ningún componente lo usaba; se borró el código muerto del front).
+- **Migraciones**: ninguna · **Dependencias nuevas**: ninguna
+- **Pruebas**: por pedido del dueño **no se escribieron ni corrieron tests** en esta etapa (catálogo de 14 §4 pendiente).
+  Verificado: `php -l`, `route:list`, Pint en los archivos tocados, `npm run build` OK.
+- **Pendiente (manual, del dueño)**: **rotar la contraseña de la BD de Render** (o borrarla en F0-14) → F0-03 queda `[~]`.
+- **Siguiente paso**: F0-05 (entorno local con PostgreSQL) y F0-06 (README).
+
 ## 2026-12-26 — Decisiones del dueño: hosting, versión Node y base de datos
 - **Autor**: Claude Code (Opus 5.5), a pedido del dueño
 - **Decisiones**:
