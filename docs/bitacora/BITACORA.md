@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-27 — Preparación del despliegue en alwaysdata (F0-13 / F0-14)
+- **Autor**: Claude Code (Opus 5.5), a pedido del dueño
+- **Decisiones del dueño**: QRCanvas va como **segundo sitio** en la cuenta de alwaysdata de FestiFondo (`itsluisforyour`,
+  plan gratuito: 200 MB de disco, 3 GB de RAM, 79.59 MB ya usados). **P15b**: BD nueva en alwaysdata + copia de datos desde
+  Supabase (no se adopta el esquema de Prisma). Push de `main` autorizado.
+- **Qué se hizo**: `pages:fix-domain` acepta `--from=` con uno o varios dominios viejos (`fbc8e3f`). Fuera del repo, en
+  `Escritorio\desplegar proyecto\qrcanvas\`: `vendor.tar.gz` sin dependencias de desarrollo (4.9 MB → ~25 MB),
+  `build.tar.gz`, `copiar-datos.ps1` y la guía `alwaysdata - QRCanvas pasos.txt` (mismo método que FestiFondo: vendor y
+  front armados en la PC porque `composer install`/`npm` en el servidor llenan el disco).
+- **Hallazgo**: el `DATABASE_URL` del `.env` de la versión Node apunta a una BD **local** (16 users, 40 pages, 15 MB), no a
+  Supabase. La URI de Supabase la pone el dueño en su terminal al correr el script (las claves no pasan por el chat).
+- **Pruebas**: `copiar-datos.ps1` probado de punta a punta contra una BD temporal local con las migraciones de Laravel:
+  16/40 filas copiadas, hashes convertidos a `$2y$`, la segunda corrida se niega a duplicar. BD temporal borrada.
+- **Siguiente paso**: el dueño ejecuta los pasos 1–8 de la guía; luego F0-14 se marca `[x]` y se retira Render.
+
 ## 2026-12-27 — F0-05 y F0-06: entorno local y README
 - **Autor**: Claude Code (Opus 5.5)
 - **Tarea**: F0-05, F0-06 · directo en `main` (a pedido del dueño, ya no se usan ramas por tarea)

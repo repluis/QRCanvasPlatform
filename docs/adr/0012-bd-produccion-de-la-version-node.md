@@ -1,6 +1,12 @@
 # ADR-0012 — Base de datos de producción: la de la versión Node
 
-**Estado**: Aceptado · **Fecha**: 2026-12-26 · Decisión del dueño ([P15](../preguntas-abiertas.md))
+**Estado**: Aceptado, con cambio de procedimiento · **Fecha**: 2026-12-26 · Decisión del dueño ([P15](../preguntas-abiertas.md))
+
+> **Actualización 2026-12-27 (P15b)**: se conservan los **datos** de la versión Node, pero no su esquema. La BD de
+> producción es una PostgreSQL nueva en alwaysdata, creada con `php artisan migrate`, a la que se copian `users` y `pages`
+> desde Supabase con un script (`\copy` CSV en una transacción, hashes `$2a$/$2b$` → `$2y$`). Motivo: el plan gratuito
+> tiene 200 MB y los datos pesan unos 15 MB; un esquema nativo de Laravel evita la adopción de §"Diferencias de esquema".
+> Esa sección queda como referencia histórica.
 
 ## Contexto
 Existen dos bases PostgreSQL con datos:
