@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
+import { createPageFromTemplate, listTemplates, togglePageStatus } from './Pages/Services/canvas.service'
 
 const { userPages } = usePage().props
 const user = usePage().props.auth?.user
@@ -15,18 +16,7 @@ async function toggleStatus(page) {
     const prev = page.status
     page.status = !page.status
     try {
-        const res = await fetch('/pages/toggle-status', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
-            },
-            body: JSON.stringify({ id: page.id }),
-        })
-        if (!res.ok) {
-            page.status = prev
-        }
+        await togglePageStatus(page.id)
     } catch {
         page.status = prev
     }
@@ -34,37 +24,28 @@ async function toggleStatus(page) {
 
 const templates = ref([])
 const loadingTemplate = ref(null)
+const templateError = ref('')
 
 onMounted(async () => {
     try {
-        const res = await fetch('/templates', { headers: { 'Accept': 'application/json' } })
-        const json = await res.json()
-        templates.value = json.templates ?? []
-    } catch (e) {
-        console.error('[Home] failed to load templates', e)
+        templates.value = await listTemplates()
+    } catch {
+        templates.value = []
     }
 })
 
 async function useTemplate(template) {
     loadingTemplate.value = template.id
+    templateError.value = ''
     try {
-        const res = await fetch(`/pages/from-template/${template.id}`, {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
-            },
-        })
-        const json = await res.json()
-        if (res.ok && json.page?.uuid) {
+        const json = await createPageFromTemplate(template.id)
+        if (json.page?.uuid) {
             router.visit('/canvas?uuid=' + json.page.uuid)
-        } else {
-            alert(json.error || 'Error creating page from template')
+            return
         }
-    } catch (e) {
-        console.error('[Home] template instantiate failed', e)
-        alert('Error creating page from template')
+        templateError.value = 'No se pudo crear la página desde la plantilla.'
+    } catch {
+        templateError.value = 'No se pudo crear la página desde la plantilla.'
     } finally {
         loadingTemplate.value = null
     }
@@ -140,6 +121,10 @@ async function useTemplate(template) {
 
             <p v-else class="text-sm italic" :style="{ color: 'var(--text-dim)' }">
                 No templates available right now.
+            </p>
+
+            <p v-if="templateError" role="alert" class="mt-3 text-sm" :style="{ color: 'var(--danger)' }">
+                {{ templateError }}
             </p>
         </div>
 

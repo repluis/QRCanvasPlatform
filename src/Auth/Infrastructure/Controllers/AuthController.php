@@ -44,16 +44,10 @@ class AuthController extends BaseController
         $user = $this->registerUserAction->execute($dto);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        return response()->json([
-            'message' => 'User registered successfully',
-            'user' => [
-                'id' => $user->id,
-                'uuid' => $user->uuid,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-        ]);
+        // The register form uses Inertia's useForm, which needs a redirect (a JSON body breaks it).
+        return redirect('/');
     }
 
     public function store(Request $request)

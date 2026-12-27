@@ -118,7 +118,7 @@ function handleImageUpload(e) {
 }
 
 function loadPage(page) {
-    router.visit('/editor', {
+    router.visit('/canvas', {
         method: 'get',
         data: { uuid: page.uuid },
         preserveScroll: true,

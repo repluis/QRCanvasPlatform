@@ -5,6 +5,7 @@ namespace Src\Auth\Infrastructure\Providers;
 use Illuminate\Support\ServiceProvider;
 use Src\Auth\Application\Actions\LoginUserAction;
 use Src\Auth\Application\Actions\LogoutUserAction;
+use Src\Auth\Application\Actions\RegisterUserAction;
 use Src\Auth\Application\Services\AuthenticationService;
 use Src\Auth\Domain\Repositories\AuthenticationRepositoryInterface;
 use Src\Auth\Infrastructure\Repositories\LaravelAuthenticationRepository;
