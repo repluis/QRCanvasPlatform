@@ -1,0 +1,19 @@
+# Optional local PostgreSQL for development: `docker compose up -d`
+# Creates `qrcanvas` (app) and `qrcanvas_test` (tests). Matches the defaults in .env.example.
+services:
+  postgres:
+    image: postgres:16
+    container_name: qrcanvas-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: qrcanvas
+    ports:
+      - "5432:5432"
+    volumes:
+      - qrcanvas-pg-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  qrcanvas-pg-data:
